@@ -42,6 +42,9 @@ class HandleInertiaRequests extends Middleware
             'cartItemsCount' => $request->user()
                 ? CartItem::where('user_id', $request->user()->id)->sum('quantity')
                 : 0,
+            'unreadNotifications' => $request->user()
+                ? $request->user()->unreadNotifications
+                : [],
         ];
     }
 }

@@ -1,11 +1,23 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, usePage, router } from '@inertiajs/react';
 import { Button } from 'flowbite-react';
 import Dropdown from '@/Components/Dropdown';
 import { useState } from 'react';
 
 export default function Navigation() {
-    const { auth, cartItemsCount } = usePage().props;
+    const { auth, cartItemsCount, unreadNotifications } = usePage().props;
     const [showingNavigationDropdown, setShowingNavigationDropdown] = useState(false);
+
+    const markAsRead = (notificationId) => {
+        router.post(route('notifications.read', notificationId), {}, {
+            preserveScroll: true,
+        });
+    };
+
+    const markAllAsRead = () => {
+        router.post(route('notifications.readAll'), {}, {
+            preserveScroll: true,
+        });
+    };
 
     return (
         <nav className="border-b border-gray-100 bg-white">
@@ -32,11 +44,77 @@ export default function Navigation() {
                                         </span>
                                     )}
                                 </Link>
+
                                 <Link href={route('orders.index')}>
                                     <Button color="gray" size="sm">
                                         Orders
                                     </Button>
                                 </Link>
+
+                                {/* Notifications Dropdown */}
+                                <div className="relative">
+                                    <Dropdown>
+                                        <Dropdown.Trigger>
+                                            <button className="relative inline-flex items-center rounded-md p-2 text-gray-500 transition duration-150 ease-in-out hover:bg-gray-100 hover:text-gray-700 focus:outline-none">
+                                                <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                                                </svg>
+                                                {unreadNotifications.length > 0 && (
+                                                    <span className="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white bg-red-600 rounded-full">
+                                                        {unreadNotifications.length}
+                                                    </span>
+                                                )}
+                                            </button>
+                                        </Dropdown.Trigger>
+                                        <Dropdown.Content align="right" width="80">
+                                            <div className="px-4 py-2 border-b border-gray-200 flex justify-between items-center">
+                                                <span className="text-sm font-semibold text-gray-700">Notifications</span>
+                                                {unreadNotifications.length > 0 && (
+                                                    <button
+                                                        onClick={markAllAsRead}
+                                                        className="text-xs text-blue-600 hover:text-blue-800"
+                                                    >
+                                                        Mark all as read
+                                                    </button>
+                                                )}
+                                            </div>
+                                            {unreadNotifications.length === 0 ? (
+                                                <div className="px-4 py-8 text-center text-sm text-gray-500">
+                                                    No new notifications
+                                                </div>
+                                            ) : (
+                                                <div className="max-h-96 overflow-y-auto">
+                                                    {unreadNotifications.map((notification) => (
+                                                        <div
+                                                            key={notification.id}
+                                                            className="px-4 py-3 hover:bg-gray-50 border-b border-gray-100 cursor-pointer"
+                                                            onClick={() => markAsRead(notification.id)}
+                                                        >
+                                                            <div className="flex items-start gap-3">
+                                                                <div className="flex-shrink-0 mt-1">
+                                                                    <svg className="h-5 w-5 text-yellow-500" fill="currentColor" viewBox="0 0 20 20">
+                                                                        <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                                                                    </svg>
+                                                                </div>
+                                                                <div className="flex-1 min-w-0">
+                                                                    <p className="text-sm font-medium text-gray-900">
+                                                                        Low Stock Alert
+                                                                    </p>
+                                                                    <p className="text-sm text-gray-600 mt-1">
+                                                                        {notification.data.product_name} is running low on stock ({notification.data.stock_quantity} units left)
+                                                                    </p>
+                                                                    <p className="text-xs text-gray-400 mt-1">
+                                                                        {new Date(notification.created_at).toLocaleString()}
+                                                                    </p>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </Dropdown.Content>
+                                    </Dropdown>
+                                </div>
                                 <div className="relative">
                                     <Dropdown>
                                         <Dropdown.Trigger>
