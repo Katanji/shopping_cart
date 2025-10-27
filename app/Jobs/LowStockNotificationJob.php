@@ -25,14 +25,14 @@ class LowStockNotificationJob implements ShouldQueue
      */
     public function handle(): void
     {
-        // Get admin users (in production, use proper admin role/group)
-        $admin = User::first();
+        // Notify all users about low stock
+        $users = User::all();
 
-        if ($admin) {
-            $admin->notify(new LowStockNotification($this->product));
+        foreach ($users as $user) {
+            $user->notify(new LowStockNotification($this->product));
         }
 
         // Log the notification
-        Log::info("Low stock notification sent for product: {$this->product->name}, Stock: {$this->product->stock_quantity}");
+        Log::info("Low stock notification sent to all users for product: {$this->product->name}, Stock: {$this->product->stock_quantity}");
     }
 }
