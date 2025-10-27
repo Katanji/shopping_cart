@@ -1,13 +1,10 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useState, useEffect } from 'react';
-import { Button, Card, Toast } from 'flowbite-react';
-import { HiCheck, HiX } from 'react-icons/hi';
+import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
+import { Button, Card } from 'flowbite-react';
 import AppLayout from '@/Layouts/AppLayout';
 
 export default function Index({ auth, products }) {
-    const { flash } = usePage().props;
     const [addingToCart, setAddingToCart] = useState(null);
-    const [showSuccess, setShowSuccess] = useState(false);
 
     const addToCart = (productId) => {
         if (!auth.user) {
@@ -21,53 +18,21 @@ export default function Index({ auth, products }) {
             { product_id: productId, quantity: 1 },
             {
                 preserveScroll: true,
-                onFinish: () => {
+                onSuccess: () => {
                     setAddingToCart(null);
-                    setShowSuccess(true);
+                    // Reload cart count and products
+                    router.reload({ only: ['cartItemsCount', 'products'] });
+                },
+                onError: () => {
+                    setAddingToCart(null);
                 },
             }
         );
     };
 
-    useEffect(() => {
-        if (showSuccess) {
-            const timer = setTimeout(() => setShowSuccess(false), 3000);
-            return () => clearTimeout(timer);
-        }
-    }, [showSuccess]);
-
     return (
         <AppLayout>
             <Head title="Products" />
-
-            {/* Flash Messages */}
-            {flash?.success && (
-                <div className="fixed top-4 right-4 z-50 max-w-md">
-                    <Toast>
-                        <div className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-green-100 text-green-500">
-                            <HiCheck className="h-5 w-5" />
-                        </div>
-                        <div className="ml-3 text-sm font-normal">
-                            {flash.success}
-                        </div>
-                        <Toast.Toggle />
-                    </Toast>
-                </div>
-            )}
-
-            {flash?.error && (
-                <div className="fixed top-4 right-4 z-50 max-w-md">
-                    <Toast>
-                        <div className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-100 text-red-500">
-                            <HiX className="h-5 w-5" />
-                        </div>
-                        <div className="ml-3 text-sm font-normal">
-                            {flash.error}
-                        </div>
-                        <Toast.Toggle />
-                    </Toast>
-                </div>
-            )}
 
             <div className="py-12">
                 <div className="mx-auto max-w-7xl sm:px-6 lg:px-8">
@@ -105,6 +70,11 @@ export default function Index({ auth, products }) {
                                         <div className="text-sm text-gray-500">
                                             {product.stock_quantity} in stock
                                         </div>
+                                        {product.cart_quantity > 0 && (
+                                            <div className="text-sm text-blue-600 font-medium">
+                                                {product.cart_quantity} in cart
+                                            </div>
+                                        )}
                                     </div>
                                     <div className="flex gap-2">
                                         <Link
@@ -120,9 +90,13 @@ export default function Index({ auth, products }) {
                                             size="sm"
                                             className="flex-1 whitespace-nowrap"
                                             onClick={() => addToCart(product.id)}
-                                            disabled={addingToCart === product.id}
+                                            disabled={addingToCart === product.id || product.cart_quantity >= product.stock_quantity}
                                         >
-                                            {addingToCart === product.id ? 'Adding...' : 'Add to Cart'}
+                                            {addingToCart === product.id
+                                                ? 'Adding...'
+                                                : product.cart_quantity >= product.stock_quantity
+                                                    ? 'All in Cart'
+                                                    : 'Add to Cart'}
                                         </Button>
                                     </div>
                                 </Card>

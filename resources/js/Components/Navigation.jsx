@@ -4,7 +4,7 @@ import Dropdown from '@/Components/Dropdown';
 import { useState } from 'react';
 
 export default function Navigation() {
-    const { auth } = usePage().props;
+    const { auth, cartItemsCount } = usePage().props;
     const [showingNavigationDropdown, setShowingNavigationDropdown] = useState(false);
 
     return (
@@ -22,10 +22,15 @@ export default function Navigation() {
                     <div className="hidden sm:ms-6 sm:flex sm:items-center gap-3">
                         {auth.user ? (
                             <>
-                                <Link href={route('cart.index')}>
+                                <Link href={route('cart.index')} className="relative">
                                     <Button color="blue" size="sm">
                                         Cart
                                     </Button>
+                                    {cartItemsCount > 0 && (
+                                        <span className="absolute -top-2 -right-2 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white bg-red-600 rounded-full">
+                                            {cartItemsCount}
+                                        </span>
+                                    )}
                                 </Link>
                                 <Link href={route('orders.index')}>
                                     <Button color="gray" size="sm">
@@ -57,9 +62,6 @@ export default function Navigation() {
                                             </span>
                                         </Dropdown.Trigger>
                                         <Dropdown.Content>
-                                            <Dropdown.Link href={route('profile.edit')}>
-                                                Profile
-                                            </Dropdown.Link>
                                             <Dropdown.Link href={route('logout')} method="post" as="button">
                                                 Log Out
                                             </Dropdown.Link>
@@ -119,7 +121,7 @@ export default function Navigation() {
                                 href={route('cart.index')}
                                 className="block border-l-4 border-transparent py-2 pe-4 ps-3 text-base font-medium text-gray-600 transition duration-150 ease-in-out hover:border-gray-300 hover:bg-gray-50 hover:text-gray-800 focus:border-gray-300 focus:bg-gray-50 focus:text-gray-800 focus:outline-none"
                             >
-                                Cart
+                                Cart {cartItemsCount > 0 && `(${cartItemsCount})`}
                             </Link>
                             <Link
                                 href={route('orders.index')}
@@ -134,12 +136,6 @@ export default function Navigation() {
                                 <div className="text-sm font-medium text-gray-500">{auth.user.email}</div>
                             </div>
                             <div className="mt-3 space-y-1">
-                                <Link
-                                    href={route('profile.edit')}
-                                    className="block border-l-4 border-transparent py-2 pe-4 ps-3 text-base font-medium text-gray-600 transition duration-150 ease-in-out hover:border-gray-300 hover:bg-gray-50 hover:text-gray-800 focus:border-gray-300 focus:bg-gray-50 focus:text-gray-800 focus:outline-none"
-                                >
-                                    Profile
-                                </Link>
                                 <Link
                                     href={route('logout')}
                                     method="post"

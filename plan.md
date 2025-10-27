@@ -236,32 +236,13 @@ Create components in `resources/js/Pages/`:
 
 ---
 
-### **Phase 8: Integration & Testing**
+### **Phase 8: Integration**
 
 #### 8.1 Integration
 - Connect React components to Laravel backend via Inertia
 - Handle form submissions
 - Display validation errors
 - Implement CSRF protection
-
-#### 8.2 Testing
-- **Unit Tests** (PHPUnit)
-  - Test Product model methods
-  - Test CartItem calculations
-  - Test Order creation logic
-
-- **Feature Tests**
-  - Test adding items to cart
-  - Test updating cart quantities
-  - Test order creation
-  - Test job dispatching
-  - Test scheduled command
-
-- **Browser Tests** (optional - Laravel Dusk)
-  - Test complete user flows
-  - Test cart functionality end-to-end
-
----
 
 ### **Phase 9: Documentation**
 
@@ -330,7 +311,6 @@ Include:
 | Phase 5 | Scheduled Tasks | 2-3 hours |
 | Phase 6 | Frontend Development | 6-8 hours |
 | Phase 7 | Styling | 3-4 hours |
-| Phase 8 | Testing | 4-6 hours |
 | Phase 9 | Documentation | 2-3 hours |
 | Phase 10 | Deployment Prep | 2-3 hours |
 | **Total** | | **28-41 hours** |
@@ -357,7 +337,6 @@ Include:
 - **Authentication**: Use Laravel Breeze for built-in user authentication
 - **Queue Workers**: Must run `php artisan queue:work` in production
 - **Scheduler**: Must set up cron job for `php artisan schedule:run`
-- **Testing**: Run `php artisan test` before deployment
 - **Database Seeding**: Create seeders for sample products and users
 
 ---
@@ -370,6 +349,5 @@ Include:
 4. Build backend API endpoints
 5. Develop frontend components
 6. Implement queue jobs and scheduling
-7. Write tests
 8. Deploy to production
 

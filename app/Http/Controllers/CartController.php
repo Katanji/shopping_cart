@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CartItem;
 use App\Models\Product;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -20,6 +21,15 @@ class CartController extends Controller
             ->where('user_id', $request->user()->id)
             ->get();
 
+        // Check each item for stock availability
+        $hasStockIssues = false;
+        $cartItems->each(function ($item) use (&$hasStockIssues) {
+            $item->has_stock_issue = $item->quantity > $item->product->stock_quantity;
+            if ($item->has_stock_issue) {
+                $hasStockIssues = true;
+            }
+        });
+
         $total = $cartItems->sum(function ($item) {
             return $item->quantity * $item->product->price;
         });
@@ -27,6 +37,7 @@ class CartController extends Controller
         return Inertia::render('Cart/Index', [
             'cartItems' => $cartItems,
             'total' => $total,
+            'hasStockIssues' => $hasStockIssues,
         ]);
     }
 
@@ -66,16 +77,7 @@ class CartController extends Controller
             ]);
         }
 
-        // Get referrer or default to home
-        $referer = $request->headers->get('referer');
-        $homeUrl = route('home');
-
-        // Check if referer is from our app
-        if ($referer && str_starts_with($referer, config('app.url'))) {
-            return redirect($referer)->with('success', 'Product added to cart.');
-        }
-
-        return redirect()->route('home')->with('success', 'Product added to cart.');
+        return back();
     }
 
     /**
@@ -92,13 +94,16 @@ class CartController extends Controller
             'quantity' => 'required|integer|min:1',
         ]);
 
-        if ($cartItem->product->stock_quantity < $validated['quantity']) {
+        // Only block if trying to INCREASE quantity beyond stock
+        // Allow decreasing quantity even if still over stock (to fix stock issues)
+        if ($validated['quantity'] > $cartItem->quantity &&
+            $cartItem->product->stock_quantity < $validated['quantity']) {
             return redirect()->back()->with('error', 'Insufficient stock available.');
         }
 
         $cartItem->update($validated);
 
-        return redirect()->back()->with('success', 'Cart updated.');
+        return redirect()->route('cart.index');
     }
 
     /**
@@ -113,6 +118,6 @@ class CartController extends Controller
 
         $cartItem->delete();
 
-        return redirect()->back()->with('success', 'Item removed from cart.');
+        return redirect()->route('cart.index');
     }
 }

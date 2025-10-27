@@ -3,7 +3,7 @@ import AppLayout from '@/Layouts/AppLayout';
 import { useState } from 'react';
 import { Button, Card } from 'flowbite-react';
 
-export default function Index({ auth, cartItems }) {
+export default function Index({ auth, cartItems, hasStockIssues }) {
     const [updatingItem, setUpdatingItem] = useState(null);
     const [deletingItem, setDeletingItem] = useState(null);
     const [checkingOut, setCheckingOut] = useState(false);
@@ -17,6 +17,7 @@ export default function Index({ auth, cartItems }) {
             { quantity: newQuantity },
             {
                 preserveScroll: true,
+                only: ['cartItems', 'hasStockIssues', 'total', 'cartItemsCount'],
                 onFinish: () => setUpdatingItem(null),
             }
         );
@@ -25,7 +26,7 @@ export default function Index({ auth, cartItems }) {
     const removeItem = (cartItemId) => {
         setDeletingItem(cartItemId);
         router.delete(route('cart.destroy', cartItemId), {
-            preserveScroll: true,
+            only: ['cartItems', 'hasStockIssues', 'total', 'cartItemsCount'],
             onFinish: () => setDeletingItem(null),
         });
     };
@@ -63,11 +64,31 @@ export default function Index({ auth, cartItems }) {
                             </div>
                         </Card>
                     ) : (
-                        <div className="grid gap-6 lg:grid-cols-3">
-                            {/* Cart Items */}
-                            <div className="lg:col-span-2 space-y-4">
-                                {cartItems.map((item) => (
-                                    <Card key={item.id} className="!bg-white dark:!bg-white">
+                        <>
+                            {hasStockIssues && (
+                                <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+                                    <div className="flex items-start">
+                                        <div className="flex-shrink-0">
+                                            <svg className="h-5 w-5 text-red-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                                            </svg>
+                                        </div>
+                                        <div className="ml-3">
+                                            <h3 className="text-sm font-medium text-red-800">
+                                                Stock availability issues
+                                            </h3>
+                                            <div className="mt-2 text-sm text-red-700">
+                                                <p>Some items in your cart exceed available stock. Please reduce quantities for highlighted items before proceeding to checkout.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                            <div className="grid gap-6 lg:grid-cols-3">
+                                {/* Cart Items */}
+                                <div className="lg:col-span-2 space-y-4">
+                                    {cartItems.map((item) => (
+                                        <Card key={item.id} className={`!bg-white dark:!bg-white ${item.has_stock_issue ? 'border-2 border-red-500' : ''}`}>
                                         <div className="flex gap-4">
                                             <div className="flex-1">
                                                 <Link
@@ -82,8 +103,9 @@ export default function Index({ auth, cartItems }) {
                                                 <p className="text-lg font-bold text-gray-900 mt-2">
                                                     ${parseFloat(item.product.price).toFixed(2)}
                                                 </p>
-                                                <p className="text-sm text-gray-500 mt-1">
+                                                <p className={`text-sm mt-1 ${item.has_stock_issue ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>
                                                     Available stock: {item.product.stock_quantity}
+                                                    {item.has_stock_issue && ' (insufficient!)'}
                                                 </p>
                                             </div>
                                             <div className="flex flex-col justify-between items-end">
@@ -155,13 +177,19 @@ export default function Index({ auth, cartItems }) {
                                         color="blue"
                                         className="w-full"
                                         onClick={checkout}
-                                        disabled={checkingOut}
+                                        disabled={checkingOut || hasStockIssues}
                                     >
                                         {checkingOut ? 'Processing...' : 'Proceed to Checkout'}
                                     </Button>
+                                    {hasStockIssues && (
+                                        <p className="text-xs text-red-600 text-center mt-2">
+                                            Please fix stock issues before checkout
+                                        </p>
+                                    )}
                                 </Card>
+                                </div>
                             </div>
-                        </div>
+                        </>
                     )}
                 </div>
             </div>
