@@ -44,7 +44,7 @@ class CartController extends Controller
 
         // Check stock availability
         if ($product->stock_quantity < $validated['quantity']) {
-            return redirect()->back()->with('error', 'Insufficient stock available.');
+            return back()->with('error', 'Insufficient stock available.');
         }
 
         // Check if item already in cart
@@ -55,7 +55,7 @@ class CartController extends Controller
         if ($cartItem) {
             $newQuantity = $cartItem->quantity + $validated['quantity'];
             if ($product->stock_quantity < $newQuantity) {
-                return redirect()->back()->with('error', 'Insufficient stock available.');
+                return back()->with('error', 'Insufficient stock available.');
             }
             $cartItem->update(['quantity' => $newQuantity]);
         } else {
@@ -66,7 +66,16 @@ class CartController extends Controller
             ]);
         }
 
-        return redirect()->back()->with('success', 'Product added to cart.');
+        // Get referrer or default to home
+        $referer = $request->headers->get('referer');
+        $homeUrl = route('home');
+
+        // Check if referer is from our app
+        if ($referer && str_starts_with($referer, config('app.url'))) {
+            return redirect($referer)->with('success', 'Product added to cart.');
+        }
+
+        return redirect()->route('home')->with('success', 'Product added to cart.');
     }
 
     /**
@@ -74,7 +83,10 @@ class CartController extends Controller
      */
     public function update(Request $request, CartItem $cartItem): RedirectResponse
     {
-        $this->authorize('update', $cartItem);
+        // Check if cart item belongs to current user
+        if ($cartItem->user_id !== $request->user()->id) {
+            abort(403, 'Unauthorized action.');
+        }
 
         $validated = $request->validate([
             'quantity' => 'required|integer|min:1',
@@ -92,9 +104,12 @@ class CartController extends Controller
     /**
      * Remove item from cart.
      */
-    public function destroy(CartItem $cartItem): RedirectResponse
+    public function destroy(Request $request, CartItem $cartItem): RedirectResponse
     {
-        $this->authorize('delete', $cartItem);
+        // Check if cart item belongs to current user
+        if ($cartItem->user_id !== $request->user()->id) {
+            abort(403, 'Unauthorized action.');
+        }
 
         $cartItem->delete();
 
