@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Jobs\LowStockNotificationJob;
 use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -23,14 +22,10 @@ use Inertia\Response;
  * - Viewing order history
  * - Creating new orders from cart
  * - Displaying order details
- * - Managing stock and notifications
+ * - Managing stock (low stock notifications handled by ProductObserver)
  */
 class OrderController extends Controller
 {
-    /**
-     * Stock threshold for triggering low stock notifications.
-     */
-    private const LOW_STOCK_THRESHOLD = 10;
 
     /**
      * Display the authenticated user's order history.
@@ -205,7 +200,9 @@ class OrderController extends Controller
     }
 
     /**
-     * Process cart items: create order items, update stock, and trigger notifications.
+     * Process cart items: create order items and update stock.
+     *
+     * Note: Low stock notifications are handled automatically by ProductObserver.
      *
      * @param Collection<CartItem> $cartItems The cart items to process
      * @param Order $order The order to attach items to
@@ -217,11 +214,8 @@ class OrderController extends Controller
             // Create order item
             $this->createOrderItem($order, $item);
 
-            // Update product stock
+            // Update product stock (ProductObserver will handle low stock notifications)
             $this->updateProductStock($item);
-
-            // Check and dispatch low stock notification if needed
-            $this->checkLowStockAlert($item->product);
         }
     }
 
@@ -253,19 +247,6 @@ class OrderController extends Controller
         $product = $cartItem->product;
         $product->stock_quantity -= $cartItem->quantity;
         $product->save();
-    }
-
-    /**
-     * Check if product stock is low and dispatch notification if needed.
-     *
-     * @param \App\Models\Product $product The product to check
-     * @return void
-     */
-    private function checkLowStockAlert($product): void
-    {
-        if ($product->stock_quantity < self::LOW_STOCK_THRESHOLD) {
-            LowStockNotificationJob::dispatch($product);
-        }
     }
 
     /**

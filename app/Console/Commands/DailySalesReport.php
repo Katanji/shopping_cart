@@ -50,7 +50,7 @@ class DailySalesReport extends Command
                     ];
                 }
                 $productsSold[$productName]['quantity'] += $item->quantity;
-                $productsSold[$productName]['revenue'] += $item->subtotal;
+                $productsSold[$productName]['revenue'] += ($item->quantity * $item->price);
             }
         }
 

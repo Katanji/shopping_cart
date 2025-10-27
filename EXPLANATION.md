@@ -113,11 +113,18 @@ Inertia.js acts as a bridge between Laravel and React, allowing us to build a si
 - `store()`: Create order from cart items
   - Validates stock availability
   - Creates order and order_items
-  - Reduces product stock
+  - Reduces product stock (triggers ProductObserver)
   - Clears cart
-  - Triggers low stock notification if needed
 - `index()`: List user's orders
 - `show($id)`: Show order details
+
+### Observers
+
+#### ProductObserver (`app/Observers/ProductObserver.php`)
+- Monitors product stock changes
+- Automatically dispatches LowStockNotificationJob when stock drops below threshold (10 units)
+- Only triggers when crossing the threshold (prevents duplicate notifications)
+- Registered in AppServiceProvider
 
 ## Queue Jobs & Background Processing
 
@@ -127,12 +134,14 @@ Inertia.js acts as a bridge between Laravel and React, allowing us to build a si
 
 **Purpose**: Sends notification to admin when product stock falls below threshold
 
-**Trigger**: Dispatched when order is placed and stock drops below LOW_STOCK_THRESHOLD (e.g., 10 units)
+**Trigger**: Automatically dispatched by ProductObserver when stock drops below LOW_STOCK_THRESHOLD (10 units)
 
 **How it works**:
-1. Job is dispatched to queue: `LowStockNotificationJob::dispatch($product)`
-2. Queue worker processes job
-3. Notification sent via configured channel (email, database, Slack)
+1. Product stock is updated (e.g., after order placement)
+2. ProductObserver detects the change
+3. If stock crossed below threshold, job is dispatched: `LowStockNotificationJob::dispatch($product)`
+4. Queue worker processes job
+5. Notification sent via configured channels (email + database)
 
 **Queue Configuration**:
 - Driver: Database (configured in `.env`: `QUEUE_CONNECTION=database`)
@@ -159,7 +168,7 @@ Contains: Product name, current stock level, timestamp
 
 **Purpose**: Generate and send daily sales report to admin
 
-**Schedule**: Runs every day at 18:00 (configured in `app/Console/Kernel.php`)
+**Schedule**: Runs every day at 18:00 (configured in `routes/console.php`)
 
 **What it does**:
 1. Queries orders created in last 24 hours
@@ -175,13 +184,11 @@ Contains: Product name, current stock level, timestamp
 
 ### How Laravel Scheduler Works
 
-**Kernel Configuration** (`app/Console/Kernel.php`):
+**Scheduler Configuration** (`routes/console.php` - Laravel 11+):
 ```php
-protected function schedule(Schedule $schedule)
-{
-    $schedule->command('report:daily-sales')
-        ->dailyAt('18:00');
-}
+use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('report:daily-sales')->dailyAt('18:00');
 ```
 
 **Server Cron Job** (required for scheduler to work):
@@ -190,6 +197,11 @@ protected function schedule(Schedule $schedule)
 ```
 
 This cron job runs every minute and checks if any scheduled tasks need to run.
+
+**View Scheduled Tasks**:
+```bash
+php artisan schedule:list
+```
 
 ## Frontend Structure (React + Inertia.js)
 
@@ -371,15 +383,21 @@ stdout_logfile=/path/to/storage/logs/worker.log
 ## Key Features Summary
 
 ✅ **Product Browsing**: View all available products with stock information
+✅ **Cart Badge**: Live cart item count badge on navigation
+✅ **Cart Quantity Display**: Shows "X in cart" on product cards
+✅ **Smart Add Button**: Changes to "All in Cart" when stock exhausted
 ✅ **Shopping Cart**: Add, update, remove items
 ✅ **Stock Validation**: Prevents over-purchasing
+✅ **Visual Stock Alerts**: Red banners, borders, and text for insufficient stock
+✅ **Disabled Checkout**: Checkout blocked until stock issues resolved
+✅ **Smart Quantity Update**: Allows decreasing even if over stock (to fix issues)
 ✅ **Order Placement**: Convert cart to order
-✅ **Stock Management**: Automatic stock reduction on order
-✅ **Low Stock Alerts**: Queue job triggers notification when stock < threshold
-✅ **Daily Sales Reports**: Scheduled command runs every evening
+✅ **Stock Management**: Automatic stock reduction on order via ProductObserver
+✅ **Low Stock Alerts**: Automated notifications when stock < 10 units
+✅ **Daily Sales Reports**: Scheduled command runs every evening at 18:00
 ✅ **Authentication**: Laravel Breeze with email/password
-✅ **Responsive Design**: Mobile-first Tailwind CSS
-✅ **SPA Experience**: Inertia.js seamless navigation
+✅ **Responsive Design**: Mobile-first Tailwind CSS + Flowbite components
+✅ **SPA Experience**: Inertia.js seamless navigation with preserved scroll
 
 ## Code Flow Examples
 
@@ -398,11 +416,12 @@ stdout_logfile=/path/to/storage/logs/worker.log
 3. Validates all cart items have sufficient stock
 4. Creates Order record
 5. Creates OrderItem records for each cart item
-6. Reduces product stock quantities
-7. Checks if any product stock < LOW_STOCK_THRESHOLD
-8. If yes, dispatches LowStockNotificationJob
-9. Clears user's cart
-10. Redirects to order confirmation page
+6. Reduces product stock quantities (Product::save() called)
+7. ProductObserver detects stock change
+8. If stock crossed below 10 units, dispatches LowStockNotificationJob
+9. Queue worker processes notification in background
+10. Clears user's cart
+11. Redirects to order confirmation page
 
 ### Daily Sales Report
 1. Cron job runs every minute
