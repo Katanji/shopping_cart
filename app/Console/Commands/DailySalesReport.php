@@ -74,7 +74,7 @@ class DailySalesReport extends Command
         }
 
         // Send email to admin
-        $adminEmail = config('app.admin_email', env('ADMIN_EMAIL'));
+        $adminEmail = config('shop.admin_email');
         if ($adminEmail) {
             Mail::to($adminEmail)->send(new DailySalesReportMail($report, $today->toDateString()));
             $this->info("Report sent to: {$adminEmail}");
