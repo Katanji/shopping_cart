@@ -371,5 +371,3 @@ For issues or questions, please open an issue on GitHub.
 ---
 
 **Built with Laravel, Inertia.js, React, and Tailwind CSS**
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
