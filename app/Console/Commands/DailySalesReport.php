@@ -2,7 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Mail\DailySalesReportMail;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Mail;
 
 class DailySalesReport extends Command
 {
@@ -71,11 +73,14 @@ class DailySalesReport extends Command
             );
         }
 
-        // Log the report
-        \Log::info($report);
-
-        // In production, send email to admin
-        // Mail::to(config('app.admin_email'))->send(new DailySalesReportMail($report));
+        // Send email to admin
+        $adminEmail = config('app.admin_email', env('ADMIN_EMAIL'));
+        if ($adminEmail) {
+            Mail::to($adminEmail)->send(new DailySalesReportMail($report, $today->toDateString()));
+            $this->info("Report sent to: {$adminEmail}");
+        } else {
+            $this->warn('No admin email configured. Set ADMIN_EMAIL in .env file.');
+        }
 
         $this->info('Daily sales report generated successfully.');
         $this->line($report);

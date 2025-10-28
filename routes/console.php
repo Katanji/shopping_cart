@@ -8,5 +8,5 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Schedule daily sales report to run every evening at 18:00
+Schedule::command('report:daily-sales')->everyMinute();
 Schedule::command('report:daily-sales')->dailyAt('18:00');
