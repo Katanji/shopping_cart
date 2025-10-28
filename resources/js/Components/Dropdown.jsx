@@ -55,6 +55,13 @@ const Content = ({
 
     if (width === '48') {
         widthClasses = 'w-48';
+    } else if (width === '80') {
+        widthClasses = 'w-80';
+    } else if (width === '96') {
+        widthClasses = 'w-96';
+    } else if (width.startsWith('[') && width.endsWith(']')) {
+        // Support arbitrary values like [420px]
+        widthClasses = `w-${width}`;
     }
 
     return (
@@ -70,6 +77,7 @@ const Content = ({
             >
                 <div
                     className={`absolute z-50 mt-2 rounded-md shadow-lg ${alignmentClasses} ${widthClasses}`}
+                    style={width.startsWith('[') && width.endsWith(']') ? { width: width.slice(1, -1) } : {}}
                     onClick={() => setOpen(false)}
                 >
                     <div

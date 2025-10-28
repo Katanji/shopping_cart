@@ -66,7 +66,7 @@ export default function Navigation() {
                                                 )}
                                             </button>
                                         </Dropdown.Trigger>
-                                        <Dropdown.Content align="right" width="80">
+                                        <Dropdown.Content align="right" width="[420px]">
                                             <div className="px-4 py-2 border-b border-gray-200 flex justify-between items-center">
                                                 <span className="text-sm font-semibold text-gray-700">Notifications</span>
                                                 {unreadNotifications.length > 0 && (
